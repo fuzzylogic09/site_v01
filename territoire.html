@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TERRITOIRE</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #0a0a1a;
+  color: #c0c8e0;
+  font-family: 'Courier New', monospace;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── TITLE SCREEN ── */
+#title-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 18px;
+  padding: 40px;
+}
+#title-screen .sub { font-size: 0.8rem; letter-spacing: 0.3em; color: #556688; text-transform: uppercase; }
+#title-screen h1  { font-size: 3.5rem; letter-spacing: 0.5em; color: #4488ff; font-weight: normal; }
+#title-screen .desc {
+  max-width: 460px; text-align: center; color: #8899bb;
+  font-size: 0.88rem; line-height: 1.7;
+}
+#title-screen .mec {
+  font-size: 0.75rem; color: #334455; letter-spacing: 0.15em;
+  border: 1px solid #1a1a2e; padding: 6px 18px;
+}
+
+/* ── GAME SCREEN ── */
+#game-screen { display: none; flex-direction: column; flex: 1; min-height: 0; }
+
+/* Header */
+#hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px; border-bottom: 1px solid #13132a; background: #060612;
+  flex-shrink: 0;
+}
+#hdr h1 { font-size: 1.1rem; letter-spacing: 0.25em; color: #4488ff; font-weight: normal; }
+.hdr-mid { display: flex; gap: 20px; font-size: 0.82rem; align-items: center; }
+.hdr-mid span { color: #556688; }
+.hdr-mid strong { color: #c0c8e0; }
+.hdr-right { display: flex; align-items: center; gap: 10px; }
+
+/* Phase badge */
+.phase-badge {
+  font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 2px 8px; border: 1px solid currentColor;
+}
+.ph-config { color: #8899bb; }
+.ph-sim    { color: #ffaa44; }
+.ph-result { color: #44cc88; }
+
+/* Main layout */
+#main {
+  display: flex; flex: 1; padding: 12px; gap: 12px; min-height: 0; overflow: hidden;
+}
+
+/* Canvas area */
+#canvas-wrap { position: relative; flex-shrink: 0; }
+#gc { display: block; border: 1px solid #13132a; cursor: default; }
+#gc.edit-cursor { cursor: crosshair; }
+
+.edit-hint {
+  display: none; font-size: 0.68rem; color: #445566; text-align: center;
+  margin-top: 4px; letter-spacing: 0.05em;
+}
+
+/* Round overlay */
+#overlay {
+  display: none; position: absolute; inset: 0;
+  background: rgba(4, 4, 18, 0.88);
+  flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+}
+#overlay.show { display: flex; }
+#ov-title { font-size: 1.4rem; letter-spacing: 0.2em; color: #88aaff; }
+.ov-zones { display: flex; gap: 40px; margin: 4px 0; }
+.ov-camp { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ov-camp .ov-label { font-size: 0.75rem; letter-spacing: 0.12em; color: #556688; }
+.ov-camp .ov-stars { font-size: 1.5rem; }
+.ov-camp.ov-player .ov-stars { color: #4488ff; }
+.ov-camp.ov-ai .ov-stars { color: #ff4444; }
+#ov-dom { font-size: 0.82rem; color: #8899bb; }
+.ov-ai-box {
+  border: 1px solid rgba(255,68,68,0.25); background: rgba(255,68,68,0.06);
+  padding: 6px 16px; font-size: 0.78rem; color: #ff6666; letter-spacing: 0.05em;
+}
+#ov-result { font-size: 0.95rem; letter-spacing: 0.15em; font-weight: bold; }
+
+/* Control panel */
+#panel {
+  flex: 0 0 300px; display: flex; flex-direction: column;
+  gap: 10px; overflow-y: auto; min-height: 0;
+}
+
+.sec {
+  background: #0c0c1e; border: 1px solid #181830; padding: 10px 12px;
+  flex-shrink: 0;
+}
+.sec h3 {
+  font-size: 0.68rem; letter-spacing: 0.18em; color: #445566;
+  text-transform: uppercase; margin-bottom: 9px;
+  border-bottom: 1px solid #181830; padding-bottom: 5px;
+}
+
+/* Pop bars */
+.pop-row { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font-size: 0.82rem; }
+.pop-lbl { flex: 0 0 56px; }
+.pop-lbl.p { color: #4488ff; }
+.pop-lbl.a { color: #ff4444; }
+.pop-bar-wrap { flex: 1; height: 7px; background: #181830; }
+.pop-bar { height: 100%; transition: width 0.12s linear; }
+.pop-bar.p { background: #4488ff; }
+.pop-bar.a { background: #ff4444; }
+.pop-num { flex: 0 0 48px; text-align: right; font-size: 0.78rem; color: #8899bb; }
+
+/* Zones stars */
+.zones-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; margin-bottom: 3px; }
+.zones-lbl { color: #8899bb; }
+.star-row { display: flex; gap: 3px; }
+.st { font-size: 1rem; color: #2a2a4e; }
+.st.sp { color: #4488ff; }
+.st.sa { color: #ff4444; }
+
+.dom-line, .gen-line {
+  font-size: 0.78rem; color: #445566; text-align: right; margin-top: 3px;
+}
+.dom-line strong, .gen-line strong { color: #88aaff; }
+
+/* Score dots */
+.score-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.rdot {
+  width: 13px; height: 13px; border: 1px solid #2a2a4e; flex-shrink: 0;
+}
+.rdot.p { background: #4488ff; border-color: #4488ff; }
+.rdot.a { background: #ff4444; border-color: #ff4444; }
+.score-text { font-size: 0.8rem; color: #8899bb; margin-top: 6px; }
+.score-text strong.sp { color: #4488ff; }
+.score-text strong.sa { color: #ff4444; }
+
+/* Params */
+.pr { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.pr-lbl { flex: 0 0 90px; font-size: 0.78rem; color: #8899bb; }
+.ph { font-size: 0.68rem; color: #334455; display: block; margin-top: -3px; margin-bottom: 5px; }
+
+input[type="number"] {
+  width: 50px; background: #090916; border: 1px solid #252545; color: #c0c8e0;
+  padding: 3px 5px; font-family: inherit; font-size: 0.82rem; text-align: center;
+}
+input[type="number"]:focus { outline: none; border-color: #4488ff; }
+
+input[type="range"] {
+  -webkit-appearance: none; background: #181830; height: 4px; flex: 1; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 13px; height: 13px; background: #4488ff; cursor: pointer;
+}
+.rval { flex: 0 0 18px; text-align: center; font-size: 0.82rem; color: #4488ff; }
+
+/* AI params */
+.ai-pr { display: flex; justify-content: space-between; font-size: 0.78rem; padding: 2px 0; }
+.ai-pn { color: #774444; }
+.ai-pv { color: #ff6666; }
+
+/* Buttons */
+.btn {
+  display: block; width: 100%; padding: 9px 10px;
+  background: transparent; border: 1px solid #252545; color: #c0c8e0;
+  font-family: inherit; font-size: 0.8rem; letter-spacing: 0.1em;
+  cursor: pointer; text-transform: uppercase; text-align: center;
+}
+.btn:hover:not(:disabled) { border-color: #4488ff; color: #4488ff; }
+.btn:active:not(:disabled) { background: rgba(68,136,255,0.08); }
+.btn.primary { border-color: #4488ff; color: #4488ff; }
+.btn.primary:hover:not(:disabled) { background: rgba(68,136,255,0.1); }
+.btn.active { border-color: #4488ff; color: #4488ff; background: rgba(68,136,255,0.1); }
+.btn.danger { border-color: #3a1818; color: #774444; }
+.btn.danger:hover:not(:disabled) { border-color: #ff4444; color: #ff4444; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-row { display: flex; gap: 7px; }
+.btn-row .btn { flex: 1; }
+
+/* Speed */
+.speed-row { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+.speed-row label { font-size: 0.75rem; color: #445566; flex: 0 0 54px; }
+.spd-opts { display: flex; gap: 4px; }
+.spd { padding: 2px 8px; border: 1px solid #252545; background: transparent; color: #667788; font-family: inherit; font-size: 0.72rem; cursor: pointer; }
+.spd.on { border-color: #4488ff; color: #4488ff; background: rgba(68,136,255,0.08); }
+
+/* END GAME */
+#endgame {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(3, 3, 15, 0.96);
+  flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+}
+#endgame.show { display: flex; }
+#eg-title { font-size: 2.8rem; letter-spacing: 0.4em; font-weight: normal; }
+#eg-title.v { color: #4488ff; }
+#eg-title.d { color: #ff4444; }
+#eg-sub { color: #8899bb; font-size: 0.88rem; }
+.eg-score { display: flex; gap: 10px; align-items: center; font-size: 0.9rem; }
+
+@media (max-width: 900px) {
+  #main { flex-direction: column; overflow-y: auto; }
+  #panel { flex: none; }
+  body { overflow: auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── TITLE SCREEN ── -->
+<div id="title-screen">
+  <div class="sub">Jeu de stratégie</div>
+  <h1>TERRITOIRE</h1>
+  <p class="desc">
+    Deux populations s'affrontent sur une grille évolutive.<br>
+    Paramètre tes règles de survie, de naissance et de résistance.<br>
+    Contrôle 3 zones stratégiques pendant 5 générations consécutives<br>pour remporter un round.
+  </p>
+  <div class="mec">Survie · Naissance · Conversion · Émergence</div>
+  <button class="btn primary" id="startBtn" style="width:200px;padding:13px;font-size:0.95rem;letter-spacing:0.2em;margin-top:8px;">
+    JOUER
+  </button>
+</div>
+
+<!-- ── GAME SCREEN ── -->
+<div id="game-screen">
+  <div id="hdr">
+    <h1>TERRITOIRE</h1>
+    <div class="hdr-mid">
+      <span>Round&nbsp;<strong id="h-round">1</strong></span>
+      <span>Gén.&nbsp;<strong id="h-gen">0</strong>&nbsp;/ 20</span>
+      <div class="score-row" id="h-dots" style="gap:5px;"></div>
+    </div>
+    <div class="hdr-right">
+      <span class="phase-badge ph-config" id="phase-badge">Configuration</span>
+      <button class="btn danger" id="newGameBtn" style="width:auto;padding:3px 10px;font-size:0.7rem;">NOUVELLE PARTIE</button>
+    </div>
+  </div>
+
+  <div id="main">
+
+    <!-- Canvas -->
+    <div id="canvas-wrap">
+      <canvas id="gc" width="600" height="600"></canvas>
+
+      <!-- Round result overlay -->
+      <div id="overlay">
+        <div id="ov-title">ROUND 1 TERMINÉ</div>
+        <div class="ov-zones">
+          <div class="ov-camp ov-player">
+            <div class="ov-label">JOUEUR</div>
+            <div class="ov-stars" id="ov-ps">☆☆☆☆☆</div>
+          </div>
+          <div class="ov-camp ov-ai">
+            <div class="ov-label">IA</div>
+            <div class="ov-stars" id="ov-as">☆☆☆☆☆</div>
+          </div>
+        </div>
+        <div id="ov-dom"></div>
+        <div class="ov-ai-box" id="ov-ai"></div>
+        <div id="ov-result"></div>
+        <button class="btn primary" id="nextBtn" style="width:200px;margin-top:4px;">ROUND SUIVANT</button>
+      </div>
+
+      <div class="edit-hint" id="edit-hint">
+        Clic gauche : cellule joueur &nbsp;·&nbsp; Clic droit : effacer
+      </div>
+    </div>
+
+    <!-- Panel -->
+    <div id="panel">
+
+      <!-- Status -->
+      <div class="sec">
+        <h3>État du jeu</h3>
+        <div class="pop-row">
+          <span class="pop-lbl p">Joueur</span>
+          <div class="pop-bar-wrap"><div class="pop-bar p" id="pb-p" style="width:50%"></div></div>
+          <span class="pop-num" id="pn-p">—</span>
+        </div>
+        <div class="pop-row">
+          <span class="pop-lbl a">IA</span>
+          <div class="pop-bar-wrap"><div class="pop-bar a" id="pb-a" style="width:50%"></div></div>
+          <span class="pop-num" id="pn-a">—</span>
+        </div>
+        <div style="height:6px"></div>
+        <div class="zones-row">
+          <span class="zones-lbl">Joueur</span>
+          <div class="star-row" id="zs-p"></div>
+        </div>
+        <div class="zones-row">
+          <span class="zones-lbl">IA</span>
+          <div class="star-row" id="zs-a"></div>
+        </div>
+        <div class="dom-line" id="dom-line">Domination consécutive : <strong>0</strong> gén</div>
+        <div class="gen-line" id="gen-line">Génération <strong>0</strong> / 20</div>
+      </div>
+
+      <!-- Round score -->
+      <div class="sec">
+        <h3>Score des rounds</h3>
+        <div class="score-row" id="s-dots"></div>
+        <div class="score-text">
+          Joueur : <strong class="sp" id="sc-p">0</strong>
+          &nbsp;·&nbsp;
+          IA : <strong class="sa" id="sc-a">0</strong>
+          &nbsp;·&nbsp;Objectif : <strong style="color:#556688;">3 rounds</strong>
+        </div>
+      </div>
+
+      <!-- Player params -->
+      <div class="sec">
+        <h3>Tes règles</h3>
+
+        <div class="pr">
+          <span class="pr-lbl">Survie min</span>
+          <input type="number" id="p-smin" min="1" max="6" value="2">
+          <span style="font-size:0.7rem;color:#334455">voisins alliés</span>
+        </div>
+        <span class="ph">Seuil bas pour qu'une cellule survive</span>
+
+        <div class="pr">
+          <span class="pr-lbl">Survie max</span>
+          <input type="number" id="p-smax" min="1" max="6" value="3">
+          <span style="font-size:0.7rem;color:#334455">voisins alliés</span>
+        </div>
+        <span class="ph">Seuil haut pour qu'une cellule survive</span>
+
+        <div class="pr">
+          <span class="pr-lbl">Naissance</span>
+          <input type="number" id="p-birth" min="1" max="5" value="3">
+          <span style="font-size:0.7rem;color:#334455">voisins alliés</span>
+        </div>
+        <span class="ph">Nombre exact de voisins pour naître</span>
+
+        <div class="pr">
+          <span class="pr-lbl">Résistance</span>
+          <input type="range" id="p-resist" min="1" max="4" value="2">
+          <span class="rval" id="p-resist-v">2</span>
+        </div>
+        <span class="ph">Voisins adverses requis pour te convertir</span>
+      </div>
+
+      <!-- AI params display -->
+      <div class="sec">
+        <h3>Règles de l'IA</h3>
+        <div class="ai-pr"><span class="ai-pn">Survie min</span><span class="ai-pv" id="ai-smin">2</span></div>
+        <div class="ai-pr"><span class="ai-pn">Survie max</span><span class="ai-pv" id="ai-smax">3</span></div>
+        <div class="ai-pr"><span class="ai-pn">Naissance</span><span class="ai-pv" id="ai-birth">3</span></div>
+        <div class="ai-pr"><span class="ai-pn">Résistance</span><span class="ai-pv" id="ai-resist">2</span></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="sec">
+        <h3>Contrôles</h3>
+        <button class="btn primary" id="launchBtn">LANCER LA VAGUE</button>
+        <div style="height:6px"></div>
+        <div class="btn-row">
+          <button class="btn" id="pauseBtn" disabled>PAUSE</button>
+          <button class="btn" id="editBtn">ÉDITION</button>
+        </div>
+        <div class="speed-row">
+          <label>Vitesse</label>
+          <div class="spd-opts">
+            <button class="spd" data-ms="250">Lent</button>
+            <button class="spd on" data-ms="125">Normal</button>
+            <button class="spd" data-ms="50">Rapide</button>
+          </div>
+        </div>
+        <div style="margin-top:8px;font-size:0.7rem;color:#334455;text-align:center;line-height:1.5">
+          Tenir ≥ 3 zones ★ pendant<br>5 générations consécutives = victoire du round
+        </div>
+      </div>
+
+    </div><!-- /panel -->
+  </div><!-- /main -->
+</div><!-- /game-screen -->
+
+<!-- ── END GAME SCREEN ── -->
+<div id="endgame">
+  <div id="eg-title">VICTOIRE</div>
+  <div id="eg-sub"></div>
+  <div class="eg-score" id="eg-score"></div>
+  <button class="btn primary" id="replayBtn" style="width:200px;padding:12px;margin-top:12px;">REJOUER</button>
+</div>
+
+<script>
+// === CONFIG ===
+const GRID  = 60;
+const CS    = 10;        // cell size px
+const GENS  = 20;        // generations per wave
+const NZ    = 5;         // number of zones
+const ZR    = 1;         // zone radius (3×3 = radius 1)
+const WZONE = 3;         // zones needed to dominate
+const WCONS = 5;         // consecutive generations needed
+const WRND  = 3;         // rounds to win the match
+
+const EMPTY = 0, PLAYER = 1, AI = 2;
+
+const C = {
+  bg:     '#0a0a1a',
+  grid:   '#111128',
+  p:      '#4488ff',
+  a:      '#ff4444',
+  flash:  '#ffffff',
+  zN:     'rgba(255,255,80,0.12)',
+  zP:     'rgba(68,136,255,0.25)',
+  zA:     'rgba(255,68,68,0.25)',
+  zBN:    'rgba(255,255,80,0.35)',
+  zBP:    'rgba(80,160,255,0.7)',
+  zBA:    'rgba(255,90,90,0.7)',
+};
+
+// === STATE ===
+let G = [];       // current grid [x][y]
+let NG = [];      // next grid buffer
+let zones = [];   // [{cx,cy}]
+let zCtrl = [];   // [EMPTY|PLAYER|AI]
+let flash = new Set();
+
+let pp = { smin: 2, smax: 3, birth: 3, resist: 2 };  // player params
+let ap = { smin: 2, smax: 3, birth: 3, resist: 2 };  // ai params
+
+let S = null;     // game state object (reset each game)
+
+function makeState() {
+  return {
+    phase: 'config',
+    round: 1,
+    gen: 0,
+    rScores: [],
+    pWins: 0,
+    aWins: 0,
+    consec: 0,
+    domCamp: null,
+    paused: false,
+    editMode: false,
+    msPerGen: 125,
+    lastT: 0,
+    rafId: null,
+    pStart: 0,
+    aStart: 0,
+    painting: false,
+    paintVal: EMPTY,
+  };
+}
+
+// === CANVAS ===
+const canvas = document.getElementById('gc');
+const ctx = canvas.getContext('2d');
+
+// === GRID ===
+function mkGrid() { return Array.from({length: GRID}, () => new Uint8Array(GRID)); }
+
+function initGrid() {
+  G  = mkGrid();
+  NG = mkGrid();
+  flash = new Set();
+
+  const alive = Math.round(GRID * GRID * 0.25);
+  const pCount = Math.floor(alive / 2);
+  const aCount = alive - pCount;
+
+  // Build shuffled list of all cells
+  const cells = [];
+  for (let x = 0; x < GRID; x++)
+    for (let y = 0; y < GRID; y++)
+      cells.push(x * GRID + y);
+
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = (Math.random() * (i + 1)) | 0;
+    const t = cells[i]; cells[i] = cells[j]; cells[j] = t;
+  }
+
+  for (let i = 0; i < pCount; i++) {
+    const idx = cells[i];
+    G[(idx / GRID) | 0][idx % GRID] = PLAYER;
+  }
+  for (let i = 0; i < aCount; i++) {
+    const idx = cells[pCount + i];
+    G[(idx / GRID) | 0][idx % GRID] = AI;
+  }
+}
+
+function neighbors(g, x, y) {
+  let vJ = 0, vA = 0;
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      if (dx === 0 && dy === 0) continue;
+      const nx = (x + dx + GRID) % GRID;
+      const ny = (y + dy + GRID) % GRID;
+      if (g[nx][ny] === PLAYER) vJ++;
+      else if (g[nx][ny] === AI) vA++;
+    }
+  }
+  return { vJ, vA };
+}
+
+function applyRules() {
+  flash = new Set();
+  for (let x = 0; x < GRID; x++) {
+    for (let y = 0; y < GRID; y++) {
+      const { vJ, vA } = neighbors(G, x, y);
+      const cur = G[x][y];
+      let nxt = EMPTY;
+
+      if (cur === PLAYER) {
+        // Conversion: enough AI neighbors, more AI than player
+        if (vA >= pp.resist && vA > vJ) {
+          nxt = AI;
+        } else if (vJ >= pp.smin && vJ <= pp.smax) {
+          nxt = PLAYER;  // survives
+        }
+        // else EMPTY (dies)
+      } else if (cur === AI) {
+        if (vJ >= ap.resist && vJ > vA) {
+          nxt = PLAYER;
+        } else if (vA >= ap.smin && vA <= ap.smax) {
+          nxt = AI;
+        }
+      } else {
+        // EMPTY — birth
+        if (vJ === pp.birth && vA < vJ) {
+          nxt = PLAYER;
+        } else if (vA === ap.birth && vJ < vA) {
+          nxt = AI;
+        }
+      }
+
+      NG[x][y] = nxt;
+      if (nxt !== cur) flash.add(x * GRID + y);
+    }
+  }
+  // swap buffers
+  const tmp = G; G = NG; NG = tmp;
+}
+
+function nextGen() {
+  applyRules();
+  S.gen++;
+}
+
+// === ZONES ===
+function placeZones() {
+  zones = [];
+  zCtrl = new Array(NZ).fill(EMPTY);
+  const margin = 6;
+  const minDist = 9;
+  let tries = 0;
+
+  while (zones.length < NZ && tries < 20000) {
+    tries++;
+    const cx = margin + ((Math.random() * (GRID - margin * 2)) | 0);
+    const cy = margin + ((Math.random() * (GRID - margin * 2)) | 0);
+    let ok = true;
+    for (const z of zones) {
+      const dx = cx - z.cx, dy = cy - z.cy;
+      if (dx * dx + dy * dy < minDist * minDist) { ok = false; break; }
+    }
+    if (ok) zones.push({ cx, cy });
+  }
+}
+
+function evalZones() {
+  for (let i = 0; i < NZ; i++) {
+    const { cx, cy } = zones[i];
+    let pc = 0, ac = 0;
+    for (let dx = -ZR; dx <= ZR; dx++) {
+      for (let dy = -ZR; dy <= ZR; dy++) {
+        const nx = (cx + dx + GRID) % GRID;
+        const ny = (cy + dy + GRID) % GRID;
+        if (G[nx][ny] === PLAYER) pc++;
+        else if (G[nx][ny] === AI) ac++;
+      }
+    }
+    zCtrl[i] = pc > ac ? PLAYER : ac > pc ? AI : EMPTY;
+  }
+}
+
+function checkVictory() {
+  const pz = zCtrl.filter(z => z === PLAYER).length;
+  const az = zCtrl.filter(z => z === AI).length;
+
+  const pDom = pz >= WZONE;
+  const aDom = az >= WZONE;
+
+  // AI wins ties / simultaneous domination
+  if (aDom) {
+    if (S.domCamp === 'ai') S.consec++;
+    else { S.domCamp = 'ai'; S.consec = 1; }
+  } else if (pDom) {
+    if (S.domCamp === 'player') S.consec++;
+    else { S.domCamp = 'player'; S.consec = 1; }
+  } else {
+    S.domCamp = null;
+    S.consec = 0;
+  }
+
+  return S.consec >= WCONS ? S.domCamp : null;
+}
+
+// === AI ===
+function aiAdjust(popEnd, popStart, az, pz) {
+  const ratio = popStart > 0 ? (popEnd - popStart) / popStart : 0;
+
+  if (ratio < -0.2) {
+    // Survival mode
+    ap.smax = Math.min(6, ap.smax + 1);
+    ap.resist = Math.min(4, ap.resist + 1);
+  } else if (az < 2 && pz >= 3) {
+    // Aggressive mode
+    ap.birth = Math.max(1, ap.birth - 1);
+    ap.resist = Math.max(1, ap.resist - 1);
+  } else if (az >= 3 && ratio > 0) {
+    // Consolidation — minor random tweak
+    if (Math.random() < 0.35) {
+      const keys = ['smin', 'smax', 'birth', 'resist'];
+      const k = keys[(Math.random() * keys.length) | 0];
+      ap[k] += Math.random() < 0.5 ? 1 : -1;
+    }
+  } else if (ratio > 0.3) {
+    // Overpopulation risk
+    ap.smax = Math.max(ap.smin, ap.smax - 1);
+  } else {
+    // Exploration
+    const keys = ['smin', 'smax', 'birth', 'resist'];
+    const k = keys[(Math.random() * keys.length) | 0];
+    ap[k] += Math.random() < 0.5 ? 1 : -1;
+  }
+
+  // Clamp
+  ap.smin   = Math.max(1, Math.min(4, ap.smin));
+  ap.smax   = Math.max(ap.smin, Math.min(6, ap.smax));
+  ap.birth  = Math.max(1, Math.min(5, ap.birth));
+  ap.resist = Math.max(1, Math.min(4, ap.resist));
+}
+
+function updateAIDisplay() {
+  document.getElementById('ai-smin').textContent  = ap.smin;
+  document.getElementById('ai-smax').textContent  = ap.smax;
+  document.getElementById('ai-birth').textContent = ap.birth;
+  document.getElementById('ai-resist').textContent = ap.resist;
+}
+
+// === RENDER ===
+function render() {
+  // Background
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, 600, 600);
+
+  // Grid lines (very subtle)
+  ctx.strokeStyle = C.grid;
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= GRID; i++) {
+    ctx.beginPath(); ctx.moveTo(i * CS, 0); ctx.lineTo(i * CS, 600); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * CS); ctx.lineTo(600, i * CS); ctx.stroke();
+  }
+
+  // Zone halos
+  for (let i = 0; i < zones.length; i++) {
+    const { cx, cy } = zones[i];
+    const px = (cx - ZR) * CS;
+    const py = (cy - ZR) * CS;
+    const sz = (ZR * 2 + 1) * CS;
+    const ctrl = zCtrl[i];
+
+    ctx.fillStyle = ctrl === PLAYER ? C.zP : ctrl === AI ? C.zA : C.zN;
+    ctx.fillRect(px, py, sz, sz);
+
+    ctx.strokeStyle = ctrl === PLAYER ? C.zBP : ctrl === AI ? C.zBA : C.zBN;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px + 0.5, py + 0.5, sz - 1, sz - 1);
+
+    // Star at center cell
+    ctx.fillStyle = ctrl === PLAYER ? C.zBP : ctrl === AI ? C.zBA : C.zBN;
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('★', cx * CS + CS / 2, cy * CS + CS / 2);
+  }
+
+  // Cells
+  for (let x = 0; x < GRID; x++) {
+    for (let y = 0; y < GRID; y++) {
+      const cell = G[x][y];
+      if (cell === EMPTY && !flash.has(x * GRID + y)) continue;
+
+      if (flash.has(x * GRID + y)) {
+        ctx.fillStyle = C.flash;
+        ctx.fillRect(x * CS + 1, y * CS + 1, CS - 1, CS - 1);
+      } else {
+        ctx.fillStyle = cell === PLAYER ? C.p : C.a;
+        ctx.fillRect(x * CS + 1, y * CS + 1, CS - 1, CS - 1);
+      }
+    }
+  }
+}
+
+// === SIMULATION ===
+function startWave() {
+  readPlayerParams();
+
+  S.phase = 'sim';
+  S.gen = 0;
+  S.consec = 0;
+  S.domCamp = null;
+  S.paused = false;
+  S.lastT = 0;
+
+  // Disable edit mode
+  if (S.editMode) toggleEdit();
+
+  // Record start populations
+  let pc = 0, ac = 0;
+  for (let x = 0; x < GRID; x++)
+    for (let y = 0; y < GRID; y++) {
+      if (G[x][y] === PLAYER) pc++;
+      else if (G[x][y] === AI) ac++;
+    }
+  S.pStart = pc;
+  S.aStart = ac;
+
+  setPhase('sim');
+  document.getElementById('launchBtn').disabled = true;
+  document.getElementById('pauseBtn').disabled  = false;
+  document.getElementById('editBtn').disabled   = true;
+
+  S.rafId = requestAnimationFrame(simLoop);
+}
+
+function simLoop(ts) {
+  if (!S.lastT) S.lastT = ts;
+
+  if (!S.paused && ts - S.lastT >= S.msPerGen) {
+    S.lastT = ts;
+    nextGen();
+    evalZones();
+    const winner = checkVictory();
+    render();
+    updateHUD();
+
+    if (winner) { endWave(winner); return; }
+    if (S.gen >= GENS) { endWave(null); return; }
+  }
+
+  if (!S.paused) {
+    S.rafId = requestAnimationFrame(simLoop);
+  } else {
+    S.rafId = null;
+  }
+}
+
+function countPop() {
+  let pc = 0, ac = 0;
+  for (let x = 0; x < GRID; x++)
+    for (let y = 0; y < GRID; y++) {
+      if (G[x][y] === PLAYER) pc++;
+      else if (G[x][y] === AI) ac++;
+    }
+  return { pc, ac };
+}
+
+function endWave(rawWinner) {
+  if (S.rafId) { cancelAnimationFrame(S.rafId); S.rafId = null; }
+  S.phase = 'result';
+  setPhase('result');
+
+  const { pc, ac } = countPop();
+  const pz = zCtrl.filter(z => z === PLAYER).length;
+  const az = zCtrl.filter(z => z === AI).length;
+
+  // Extinction check
+  let winner = rawWinner;
+  if (pc === 0) winner = 'ai';
+
+  // Fallback: end of 20 gens — use zone count (AI wins ties)
+  if (!winner) {
+    winner = pz > az ? 'player' : 'ai';
+  }
+
+  if (winner === 'player') S.pWins++;
+  else S.aWins++;
+  S.rScores.push(winner);
+
+  // AI adapts
+  aiAdjust(ac, S.aStart, az, pz);
+  updateAIDisplay();
+
+  const gameOver = S.pWins >= WRND || S.aWins >= WRND;
+
+  showOverlay(winner, pz, az, gameOver);
+  updateScoreDisplay();
+
+  document.getElementById('launchBtn').disabled = false;
+  document.getElementById('pauseBtn').disabled  = true;
+  document.getElementById('editBtn').disabled   = false;
+}
+
+// === UI ===
+function readPlayerParams() {
+  const smin = parseInt(document.getElementById('p-smin').value) || 2;
+  const smax = parseInt(document.getElementById('p-smax').value) || 3;
+  pp.smin   = Math.max(1, Math.min(4, smin));
+  pp.smax   = Math.max(pp.smin, Math.min(6, smax));
+  pp.birth  = Math.max(1, Math.min(5, parseInt(document.getElementById('p-birth').value) || 3));
+  pp.resist = parseInt(document.getElementById('p-resist').value) || 2;
+}
+
+function updateHUD() {
+  const { pc, ac } = countPop();
+  const total = Math.max(pc + ac, 1);
+
+  document.getElementById('pn-p').textContent = pc;
+  document.getElementById('pn-a').textContent = ac;
+  document.getElementById('pb-p').style.width = (pc / total * 100) + '%';
+  document.getElementById('pb-a').style.width = (ac / total * 100) + '%';
+
+  const pz = zCtrl.filter(z => z === PLAYER).length;
+  const az = zCtrl.filter(z => z === AI).length;
+
+  let psHtml = '', asHtml = '';
+  for (let i = 0; i < NZ; i++) {
+    psHtml += `<span class="st ${zCtrl[i] === PLAYER ? 'sp' : ''}">★</span>`;
+    asHtml += `<span class="st ${zCtrl[i] === AI ? 'sa' : ''}">★</span>`;
+  }
+  document.getElementById('zs-p').innerHTML = psHtml;
+  document.getElementById('zs-a').innerHTML = asHtml;
+
+  document.getElementById('dom-line').innerHTML =
+    `Domination consécutive : <strong>${S.consec}</strong> gén`;
+  document.getElementById('gen-line').innerHTML =
+    `Génération <strong>${S.gen}</strong> / ${GENS}`;
+  document.getElementById('h-gen').textContent = S.gen;
+}
+
+function updateScoreDisplay() {
+  const dotsHtml = S.rScores.map(s =>
+    `<div class="rdot ${s === 'player' ? 'p' : 'a'}"></div>`
+  ).join('');
+  document.getElementById('s-dots').innerHTML = dotsHtml;
+  document.getElementById('h-dots').innerHTML = dotsHtml;
+  document.getElementById('sc-p').textContent = S.pWins;
+  document.getElementById('sc-a').textContent = S.aWins;
+}
+
+function setPhase(ph) {
+  S.phase = ph;
+  const el = document.getElementById('phase-badge');
+  const map = { config: ['ph-config', 'Configuration'], sim: ['ph-sim', 'Simulation'], result: ['ph-result', 'Résultat'] };
+  const [cls, txt] = map[ph] || ['ph-config', ph];
+  el.className = 'phase-badge ' + cls;
+  el.textContent = txt;
+}
+
+function starsStr(n, total) {
+  let s = '';
+  for (let i = 0; i < total; i++) s += i < n ? '★' : '☆';
+  return s;
+}
+
+function showOverlay(winner, pz, az, gameOver) {
+  document.getElementById('ov-title').textContent = `ROUND ${S.round} TERMINÉ`;
+  document.getElementById('ov-ps').textContent = starsStr(pz, NZ);
+  document.getElementById('ov-as').textContent = starsStr(az, NZ);
+  document.getElementById('ov-dom').textContent =
+    `Domination consécutive : ${S.consec} générations`;
+  document.getElementById('ov-ai').textContent =
+    `IA → Survie [${ap.smin}–${ap.smax}]  ·  Naissance ${ap.birth}  ·  Résistance ${ap.resist}`;
+
+  const res = document.getElementById('ov-result');
+  if (winner === 'player') {
+    res.textContent = '★  VICTOIRE DU JOUEUR  ★';
+    res.style.color = '#4488ff';
+  } else {
+    res.textContent = '×  VICTOIRE DE L\'IA  ×';
+    res.style.color = '#ff4444';
+  }
+
+  const btn = document.getElementById('nextBtn');
+  btn.textContent = gameOver ? 'FIN DE PARTIE' : 'ROUND SUIVANT';
+  btn.dataset.over = gameOver ? '1' : '0';
+
+  document.getElementById('overlay').classList.add('show');
+}
+
+function showEndGame() {
+  const el = document.getElementById('endgame');
+  const title = document.getElementById('eg-title');
+  const sub   = document.getElementById('eg-sub');
+  const score = document.getElementById('eg-score');
+
+  if (S.pWins >= WRND) {
+    title.textContent = 'VICTOIRE';
+    title.className = 'v';
+    sub.textContent = `Tu as conquis le territoire en ${S.round} round${S.round > 1 ? 's' : ''}.`;
+  } else {
+    title.textContent = 'DÉFAITE';
+    title.className = 'd';
+    sub.textContent = `L'IA a conquis le territoire en ${S.round} round${S.round > 1 ? 's' : ''}.`;
+  }
+
+  score.innerHTML =
+    `<span style="color:#4488ff">Joueur : ${S.pWins}</span>` +
+    `<span style="color:#334455;margin:0 10px">·</span>` +
+    `<span style="color:#ff4444">IA : ${S.aWins}</span>`;
+
+  el.classList.add('show');
+}
+
+function toggleEdit() {
+  S.editMode = !S.editMode;
+  const btn = document.getElementById('editBtn');
+  btn.textContent = S.editMode ? 'FIN ÉDITION' : 'ÉDITION';
+  btn.className = S.editMode ? 'btn active' : 'btn';
+  canvas.className = S.editMode ? 'edit-cursor' : '';
+  document.getElementById('edit-hint').style.display = S.editMode ? 'block' : 'none';
+}
+
+function paintCell(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = 600 / rect.width;
+  const scaleY = 600 / rect.height;
+  const x = ((e.clientX - rect.left) * scaleX / CS) | 0;
+  const y = ((e.clientY - rect.top)  * scaleY / CS) | 0;
+  if (x < 0 || x >= GRID || y < 0 || y >= GRID) return;
+  if (G[x][y] === S.paintVal) return;
+  G[x][y] = S.paintVal;
+  render();
+  updateHUD();
+}
+
+// === BIND CONTROLS ===
+function bindControls() {
+  document.getElementById('startBtn').addEventListener('click', () => {
+    document.getElementById('title-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display  = 'flex';
+    startGame();
+  });
+
+  document.getElementById('launchBtn').addEventListener('click', () => {
+    if (S.phase !== 'config') return;
+    startWave();
+  });
+
+  document.getElementById('pauseBtn').addEventListener('click', () => {
+    if (S.phase !== 'sim') return;
+    S.paused = !S.paused;
+    document.getElementById('pauseBtn').textContent = S.paused ? 'REPRENDRE' : 'PAUSE';
+    if (!S.paused) {
+      S.lastT = 0;
+      S.rafId = requestAnimationFrame(simLoop);
+    }
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    const over = document.getElementById('nextBtn').dataset.over === '1';
+    document.getElementById('overlay').classList.remove('show');
+    if (over) { showEndGame(); return; }
+    S.round++;
+    document.getElementById('h-round').textContent = S.round;
+    setPhase('config');
+    S.gen = 0;
+    S.consec = 0;
+    S.domCamp = null;
+    updateHUD();
+  });
+
+  document.getElementById('newGameBtn').addEventListener('click', () => {
+    if (!confirm('Recommencer une nouvelle partie ?')) return;
+    document.getElementById('overlay').classList.remove('show');
+    document.getElementById('endgame').classList.remove('show');
+    startGame();
+  });
+
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    document.getElementById('endgame').classList.remove('show');
+    startGame();
+  });
+
+  document.getElementById('editBtn').addEventListener('click', () => {
+    if (S.phase !== 'config') return;
+    toggleEdit();
+  });
+
+  // Canvas paint
+  canvas.addEventListener('mousedown', e => {
+    if (!S.editMode || S.phase !== 'config') return;
+    e.preventDefault();
+    S.painting = true;
+    S.paintVal = e.button === 2 ? EMPTY : PLAYER;
+    paintCell(e);
+  });
+  canvas.addEventListener('mousemove', e => {
+    if (!S.painting || !S.editMode || S.phase !== 'config') return;
+    paintCell(e);
+  });
+  window.addEventListener('mouseup', () => { S.painting = false; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Speed buttons
+  document.querySelectorAll('.spd').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.spd').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      S.msPerGen = parseInt(btn.dataset.ms);
+    });
+  });
+
+  // Player param constraints
+  document.getElementById('p-smin').addEventListener('input', () => {
+    const mn = parseInt(document.getElementById('p-smin').value);
+    const mx = parseInt(document.getElementById('p-smax').value);
+    if (mn > mx) document.getElementById('p-smax').value = mn;
+  });
+  document.getElementById('p-smax').addEventListener('input', () => {
+    const mn = parseInt(document.getElementById('p-smin').value);
+    const mx = parseInt(document.getElementById('p-smax').value);
+    if (mx < mn) document.getElementById('p-smin').value = mx;
+  });
+  document.getElementById('p-resist').addEventListener('input', () => {
+    document.getElementById('p-resist-v').textContent =
+      document.getElementById('p-resist').value;
+  });
+}
+
+// === START GAME ===
+function startGame() {
+  if (S && S.rafId) cancelAnimationFrame(S.rafId);
+
+  // Preserve speed setting across games
+  const prevMs = S ? S.msPerGen : 125;
+  S = makeState();
+  S.msPerGen = prevMs;
+
+  ap = { smin: 2, smax: 3, birth: 3, resist: 2 };
+
+  initGrid();
+  placeZones();
+  evalZones();
+  render();
+  updateHUD();
+  updateAIDisplay();
+  updateScoreDisplay();
+  setPhase('config');
+
+  document.getElementById('h-round').textContent = 1;
+  document.getElementById('h-gen').textContent   = 0;
+  document.getElementById('launchBtn').disabled  = false;
+  document.getElementById('pauseBtn').disabled   = true;
+  document.getElementById('editBtn').disabled    = false;
+  document.getElementById('pauseBtn').textContent = 'PAUSE';
+  document.getElementById('editBtn').textContent  = 'ÉDITION';
+  document.getElementById('editBtn').className    = 'btn';
+  canvas.className = '';
+  document.getElementById('edit-hint').style.display = 'none';
+}
+
+// === INIT ===
+bindControls();
+</script>
+</body>
+</html>
